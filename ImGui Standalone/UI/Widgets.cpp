@@ -1,8 +1,8 @@
 ﻿#include "Widgets.h"
 #include <algorithm>
+#include <cmath>
 
 namespace Widgets {
-
 
     ImVec4 Mix(const ImVec4& a, const ImVec4& b, float t)
     {
@@ -28,10 +28,10 @@ namespace Widgets {
     }
 
     const PresetDef kPresets[4] = {
-        { ImVec4(0.09f, 0.10f, 0.13f, 1.f), ImVec4(0.35f, 0.45f, 0.95f, 1.f), ImVec4(0.92f, 0.94f, 1.00f, 1.f), 1.00f },  
-        { ImVec4(0.95f, 0.96f, 0.98f, 1.f), ImVec4(0.20f, 0.40f, 0.90f, 1.f), ImVec4(0.10f, 0.12f, 0.18f, 1.f), 1.00f },  
-        { ImVec4(0.05f, 0.03f, 0.11f, 1.f), ImVec4(0.95f, 0.25f, 0.85f, 1.f), ImVec4(0.75f, 1.00f, 0.96f, 1.f), 1.00f },  
-        { ImVec4(0.16f, 0.19f, 0.28f, 1.f), ImVec4(0.55f, 0.75f, 1.00f, 1.f), ImVec4(1.00f, 1.00f, 1.00f, 1.f), 0.80f },  
+        { ImVec4(0.06f, 0.07f, 0.09f, 1.f), ImVec4(0.00f, 0.44f, 1.00f, 1.f), ImVec4(0.95f, 0.96f, 0.98f, 1.f), 1.00f }, // Midnight Onyx
+        { ImVec4(0.96f, 0.97f, 0.99f, 1.f), ImVec4(0.02f, 0.46f, 0.88f, 1.f), ImVec4(0.08f, 0.10f, 0.16f, 1.f), 1.00f }, // Pure Frost
+        { ImVec4(0.05f, 0.04f, 0.09f, 1.f), ImVec4(0.95f, 0.22f, 0.62f, 1.f), ImVec4(0.92f, 0.96f, 1.00f, 1.f), 1.00f }, // Cyber Neon
+        { ImVec4(0.07f, 0.10f, 0.17f, 1.f), ImVec4(0.06f, 0.72f, 0.84f, 1.f), ImVec4(0.95f, 0.98f, 1.00f, 1.f), 0.90f }, // Aurora Glass
     };
     ImVec4 g_cBg = kPresets[0].bg;
     ImVec4 g_cAccent = kPresets[0].accent;
@@ -44,80 +44,287 @@ namespace Widgets {
 
     void DrawIcon(ImDrawList* dl, int type, ImVec2 c, float r, ImU32 col)
     {
-        const float th = 1.7f;
-        if (type == 0)  
+        const float th = 1.6f;
+        if (type == 0) // Shield with central security key
         {
+            ImVec2 pts[5] = {
+                P(c.x, c.y - r * 1.05f),
+                P(c.x + r * 0.85f, c.y - r * 0.65f),
+                P(c.x + r * 0.75f, c.y + r * 0.35f),
+                P(c.x, c.y + r * 1.05f),
+                P(c.x - r * 0.75f, c.y + r * 0.35f)
+            };
+            ImVec2 pts6[6] = { pts[0], pts[1], pts[2], pts[3], pts[4], P(c.x - r * 0.85f, c.y - r * 0.65f) };
+            dl->AddPolyline(pts6, 6, col, ImDrawFlags_Closed, th);
+            dl->AddCircleFilled(P(c.x, c.y - r * 0.15f), r * 0.22f, col);
+            dl->AddLine(P(c.x, c.y - r * 0.15f), P(c.x, c.y + r * 0.45f), col, th);
+        }
+        else if (type == 1) // Artist Palette with thumb hole and color dots
+        {
+            dl->AddCircle(c, r * 0.95f, col, 16, th);
+            dl->AddCircleFilled(P(c.x + r * 0.35f, c.y + r * 0.32f), r * 0.20f, col); // thumb hole
+            dl->AddCircleFilled(P(c.x - r * 0.42f, c.y - r * 0.25f), r * 0.18f, col); // dot 1
+            dl->AddCircleFilled(P(c.x, c.y - r * 0.52f), r * 0.18f, col);             // dot 2
+            dl->AddCircleFilled(P(c.x + r * 0.42f, c.y - r * 0.25f), r * 0.18f, col); // dot 3
+        }
+        else if (type == 2) // Sticker with folded corner & smiley
+        {
+            const float s = r * 0.90f;
+            const float fold = s * 0.55f;
             ImVec2 pts[6] = {
-                P(c.x, c.y - r), P(c.x + r * 0.85f, c.y - r * 0.55f), P(c.x + r * 0.75f, c.y + r * 0.25f),
-                P(c.x, c.y + r), P(c.x - r * 0.75f, c.y + r * 0.25f), P(c.x - r * 0.85f, c.y - r * 0.55f) };
-            dl->AddPolyline(pts, 6, col, ImDrawFlags_Closed, th);
+                P(c.x - s, c.y - s),
+                P(c.x + s, c.y - s),
+                P(c.x + s, c.y + s - fold),
+                P(c.x + s - fold, c.y + s),
+                P(c.x - s, c.y + s),
+                P(c.x - s, c.y - s)
+            };
+            dl->AddPolyline(pts, 5, col, ImDrawFlags_Closed, th);
+            // folded flap
+            dl->AddLine(P(c.x + s - fold, c.y + s), P(c.x + s - fold, c.y + s - fold), col, th);
+            dl->AddLine(P(c.x + s - fold, c.y + s - fold), P(c.x + s, c.y + s - fold), col, th);
+            // smiley eyes
+            dl->AddCircleFilled(P(c.x - s * 0.35f, c.y - s * 0.15f), 1.4f, col);
+            dl->AddCircleFilled(P(c.x + s * 0.20f, c.y - s * 0.15f), 1.4f, col);
+            // smile curve
+            ImVec2 smile[3] = {
+                P(c.x - s * 0.35f, c.y + s * 0.22f),
+                P(c.x - s * 0.05f, c.y + s * 0.45f),
+                P(c.x + s * 0.20f, c.y + s * 0.22f)
+            };
+            dl->AddPolyline(smile, 3, col, 0, 1.3f);
         }
-        else if (type == 1)  
+        else if (type == 3) // Misc Sliders / Equalizer
         {
-            dl->AddCircle(c, r, col, 0, th);
-            dl->AddCircleFilled(P(c.x - r * 0.40f, c.y - r * 0.10f), r * 0.16f, col);
-            dl->AddCircleFilled(P(c.x - r * 0.05f, c.y - r * 0.50f), r * 0.16f, col);
-            dl->AddCircleFilled(P(c.x + r * 0.40f, c.y - r * 0.10f), r * 0.16f, col);
-        }
-        else  
-        {
-            const float ys[3] = { -0.6f, 0.f, 0.6f };
-            const float ks[3] = { -0.35f, 0.40f, -0.05f };
+            const float xs[3] = { -0.55f, 0.f, 0.55f };
+            const float ks[3] = { 0.25f, -0.35f, 0.15f };
             for (int i = 0; i < 3; ++i)
             {
-                dl->AddLine(P(c.x - r, c.y + ys[i] * r), P(c.x + r, c.y + ys[i] * r), col, th);
-                dl->AddCircleFilled(P(c.x + ks[i] * r, c.y + ys[i] * r), r * 0.22f, col);
+                dl->AddLine(P(c.x + xs[i] * r, c.y - r * 0.85f), P(c.x + xs[i] * r, c.y + r * 0.85f), col, th);
+                dl->AddCircleFilled(P(c.x + xs[i] * r, c.y + ks[i] * r), r * 0.26f, col);
             }
+        }
+        else // Debug: Terminal Console >_
+        {
+            const float s = r * 0.95f;
+            dl->AddRect(P(c.x - s, c.y - s * 0.8f), P(c.x + s, c.y + s * 0.8f), col, 2.5f, 0, th);
+            // chevron >
+            ImVec2 chev[3] = {
+                P(c.x - s * 0.55f, c.y - s * 0.35f),
+                P(c.x - s * 0.15f, c.y),
+                P(c.x - s * 0.55f, c.y + s * 0.35f)
+            };
+            dl->AddPolyline(chev, 3, col, 0, 1.4f);
+            // cursor _
+            dl->AddLine(P(c.x + s * 0.05f, c.y + s * 0.35f), P(c.x + s * 0.55f, c.y + s * 0.35f), col, 1.5f);
         }
     }
 
     void DrawLogo(ImDrawList* dl, ImVec2 p, float size)
     {
-        dl->AddRectFilled(p, P(p.x + size, p.y + size), U32(Drawing::colAccent), size * 0.27f);
-        const float sc = size / 20.f;
-        const float fs = TxtH(sc);
-        Txt(dl, P(p.x + (size - TxtW("Z", sc)) * 0.5f, p.y + (size - fs) * 0.5f),
-            IM_COL32(255, 255, 255, 255), "Z", sc);
+        const float round = size * 0.28f;
+        const ImVec2 p2 = P(p.x + size, p.y + size);
+
+        // Soft drop shadow
+        dl->AddRectFilled(P(p.x, p.y + 2.f), P(p2.x, p2.y + 3.f), IM_COL32(0, 0, 0, 45), round);
+
+        // Gradient background
+        const ImU32 topCol = U32(Mix(Drawing::colAccent, ImVec4(1.f, 1.f, 1.f, 1.f), 0.15f));
+        const ImU32 botCol = U32(Mix(Drawing::colAccent, ImVec4(0.f, 0.f, 0.f, 1.f), 0.15f));
+        dl->AddRectFilledMultiColor(p, p2, topCol, topCol, botCol, botCol);
+
+        // Specular inner border
+        dl->AddRect(p, p2, IM_COL32(255, 255, 255, 75), round, 0, 1.0f);
+
+        // Crisp vector Z
+        const float cx = p.x + size * 0.5f;
+        const float cy = p.y + size * 0.5f;
+        const float h = size * 0.44f;
+        const float w = size * 0.38f;
+        const float th = std::max(2.4f, size * 0.11f);
+
+        ImVec2 zPts[4] = {
+            P(cx - w * 0.5f, cy - h * 0.5f),
+            P(cx + w * 0.5f, cy - h * 0.5f),
+            P(cx - w * 0.5f, cy + h * 0.5f),
+            P(cx + w * 0.5f, cy + h * 0.5f)
+        };
+
+        // Shadow of Z
+        for (int i = 0; i < 4; ++i) zPts[i].y += 1.2f;
+        dl->AddPolyline(zPts, 4, IM_COL32(0, 0, 0, 70), 0, th);
+        for (int i = 0; i < 4; ++i) zPts[i].y -= 1.2f;
+
+        // White Z
+        dl->AddPolyline(zPts, 4, IM_COL32(255, 255, 255, 255), 0, th);
+        dl->AddCircleFilled(zPts[0], th * 0.5f, IM_COL32(255, 255, 255, 255));
+        dl->AddCircleFilled(zPts[3], th * 0.5f, IM_COL32(255, 255, 255, 255));
+    }
+
+    void DrawPulseDot(ImDrawList* dl, ImVec2 center, float radius, ImU32 color)
+    {
+        const float t = static_cast<float>(ImGui::GetTime());
+        const float wave = fmodf(t * 1.4f, 1.0f);
+        const float ringR = radius + wave * radius * 1.8f;
+        const int alpha = static_cast<int>((1.0f - wave) * 160.0f);
+        const ImU32 ringCol = (color & 0x00FFFFFF) | (static_cast<ImU32>(alpha) << 24);
+
+        dl->AddCircleFilled(center, ringR, ringCol);
+        dl->AddCircleFilled(center, radius, color);
+        dl->AddCircle(center, radius, IM_COL32(255, 255, 255, 120), 0, 1.0f);
     }
 
     bool PrimaryButton(const char* label, ImVec2 size)
     {
-        const bool lightAccent = Luma(Drawing::colAccent) > 0.65f;
-        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, Drawing::fFrameRounding);
-        ImGui::PushStyleColor(ImGuiCol_Text, lightAccent ? ImVec4(0.05f, 0.05f, 0.08f, 1.f) : ImVec4(1, 1, 1, 1));
-        bool c = ImGui::Button(label, size);
-        ImGui::PopStyleColor();
-        ImGui::PopStyleVar();
-        return c;
+        ImGui::PushID(label);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        bool clicked = ImGui::InvisibleButton("##btn", size);
+        const bool hov = ImGui::IsItemHovered();
+        const bool act = ImGui::IsItemActive();
+        const ImGuiID id = ImGui::GetID("##hov_btn");
+        ImGui::PopID();
+
+        if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        const float t = Anim(id, hov ? 1.f : 0.f, 14.f);
+
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float r = Drawing::fFrameRounding;
+        const ImVec2 p2 = P(p.x + size.x, p.y + size.y);
+
+        if (t > 0.01f)
+        {
+            dl->AddRectFilled(P(p.x - 2.f, p.y - 1.f), P(p2.x + 2.f, p2.y + 3.f),
+                U32(Alpha(Drawing::colAccent, 0.28f * t)), r + 2.f);
+        }
+
+        const ImVec4 cTop = act ? Mix(Drawing::colAccent, ImVec4(0, 0, 0, 1), 0.15f)
+                                : Mix(Drawing::colAccent, ImVec4(1, 1, 1, 1), 0.08f + 0.12f * t);
+        const ImVec4 cBot = act ? Mix(Drawing::colAccent, ImVec4(0, 0, 0, 1), 0.25f)
+                                : Mix(Drawing::colAccent, ImVec4(0, 0, 0, 1), 0.08f - 0.05f * t);
+
+        dl->AddRectFilledMultiColor(p, p2, U32(cTop), U32(cTop), U32(cBot), U32(cBot));
+        dl->AddRect(p, p2, IM_COL32(255, 255, 255, static_cast<int>(40 + 40 * t)), r, 0, 1.f);
+
+        const float tw = TxtW(label);
+        const float th = TxtH();
+        Txt(dl, P(p.x + (size.x - tw) * 0.5f, p.y + (size.y - th) * 0.5f),
+            IM_COL32(255, 255, 255, 255), label);
+
+        return clicked;
+    }
+
+    bool SecondaryButton(const char* label, ImVec2 size)
+    {
+        ImGui::PushID(label);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        bool clicked = ImGui::InvisibleButton("##secbtn", size);
+        const bool hov = ImGui::IsItemHovered();
+        const bool act = ImGui::IsItemActive();
+        const ImGuiID id = ImGui::GetID("##hov_secbtn");
+        ImGui::PopID();
+
+        if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        const float t = Anim(id, hov ? 1.f : 0.f, 14.f);
+
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float r = Drawing::fFrameRounding;
+        const ImVec2 p2 = P(p.x + size.x, p.y + size.y);
+
+        const ImVec4 bg = act ? Mix(Drawing::colFrameBg, ImVec4(1, 1, 1, 1), 0.12f)
+                              : Mix(Drawing::colFrameBg, ImVec4(1, 1, 1, 1), 0.05f * t);
+        const ImVec4 border = Mix(Drawing::colBorder, Drawing::colAccent, 0.6f * t);
+
+        dl->AddRectFilled(p, p2, U32(bg), r);
+        dl->AddRect(p, p2, U32(border), r, 0, 1.f);
+
+        const float tw = TxtW(label);
+        const float th = TxtH();
+        const ImU32 textCol = U32(Mix(Drawing::colText, ImVec4(1, 1, 1, 1), 0.2f * t));
+        Txt(dl, P(p.x + (size.x - tw) * 0.5f, p.y + (size.y - th) * 0.5f), textCol, label);
+
+        return clicked;
+    }
+
+    bool DangerButton(const char* label, ImVec2 size)
+    {
+        ImGui::PushID(label);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        bool clicked = ImGui::InvisibleButton("##danbtn", size);
+        const bool hov = ImGui::IsItemHovered();
+        const bool act = ImGui::IsItemActive();
+        const ImGuiID id = ImGui::GetID("##hov_danbtn");
+        ImGui::PopID();
+
+        if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        const float t = Anim(id, hov ? 1.f : 0.f, 14.f);
+
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float r = Drawing::fFrameRounding;
+        const ImVec2 p2 = P(p.x + size.x, p.y + size.y);
+
+        const ImVec4 cDanger(0.92f, 0.26f, 0.26f, 1.f);
+        const ImVec4 bg = act ? Mix(cDanger, ImVec4(0, 0, 0, 1), 0.2f)
+                              : Mix(Alpha(cDanger, 0.14f), cDanger, t * 0.85f);
+        const ImVec4 border = Mix(Alpha(cDanger, 0.35f), cDanger, t);
+
+        if (t > 0.01f)
+        {
+            dl->AddRectFilled(P(p.x - 2.f, p.y - 1.f), P(p2.x + 2.f, p2.y + 3.f),
+                U32(Alpha(cDanger, 0.25f * t)), r + 2.f);
+        }
+
+        dl->AddRectFilled(p, p2, U32(bg), r);
+        dl->AddRect(p, p2, U32(border), r, 0, 1.f);
+
+        const float tw = TxtW(label);
+        const float th = TxtH();
+        const ImU32 textCol = (t > 0.4f) ? IM_COL32(255, 255, 255, 255) : IM_COL32(252, 165, 165, 255);
+        Txt(dl, P(p.x + (size.x - tw) * 0.5f, p.y + (size.y - th) * 0.5f), textCol, label);
+
+        return clicked;
     }
 
     bool NavItem(const char* id, const char* label, int icon, bool active, bool enabled)
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const ImVec2 p = ImGui::GetCursorScreenPos();
-        const ImVec2 sz = P(kSidebarW - 24.f, 38.f);
+        const ImVec2 sz = P(kSidebarW - 24.f, 40.f);
 
         ImGui::PushID(id);
         bool clicked = ImGui::InvisibleButton("##nav", sz) && enabled;
         const bool hov = ImGui::IsItemHovered() && enabled;
+        const ImGuiID animId = ImGui::GetID("##active_anim");
+        const ImGuiID hovId = ImGui::GetID("##hov_anim");
         ImGui::PopID();
         if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 
-        const float a = enabled ? 1.f : 0.40f;
-        const float t = Anim(ImGui::GetID(id), active ? 1.f : 0.f, 16.f);
+        const float a = enabled ? 1.f : 0.35f;
+        const float t = Anim(animId, active ? 1.f : 0.f, 16.f);
+        const float ht = Anim(hovId, (!active && hov) ? 1.f : 0.f, 14.f);
 
-        if (active)
-            dl->AddRectFilled(p, P(p.x + sz.x, p.y + sz.y), U32(Alpha(Drawing::colAccent, 0.16f * t)), 8.f);
-        else if (hov)
-            dl->AddRectFilled(p, P(p.x + sz.x, p.y + sz.y), U32(Alpha(Drawing::colText, 0.05f)), 8.f);
+        const float r = 8.f;
+        if (t > 0.01f)
+        {
+            const ImVec4 pillBg = Mix(Drawing::colSidebar, Drawing::colAccent, 0.16f * t);
+            dl->AddRectFilled(p, P(p.x + sz.x, p.y + sz.y), U32(pillBg), r);
+            dl->AddRect(p, P(p.x + sz.x, p.y + sz.y), U32(Alpha(Drawing::colAccent, 0.30f * t)), r);
 
-        if (active)
-            dl->AddRectFilled(P(p.x, p.y + 9.f), P(p.x + 3.f, p.y + sz.y - 9.f), U32(Drawing::colAccent), 2.f);
+            const float indH = 18.f * t;
+            const float indY = p.y + (sz.y - indH) * 0.5f;
+            dl->AddRectFilled(P(p.x + 2.f, indY), P(p.x + 5.5f, indY + indH), U32(Drawing::colAccent), 2.f);
+        }
+        else if (ht > 0.01f)
+        {
+            dl->AddRectFilled(p, P(p.x + sz.x, p.y + sz.y), U32(Alpha(Drawing::colText, 0.05f * ht)), r);
+        }
 
-        const ImVec4 fg = active ? Drawing::colAccent : (hov ? Drawing::colText : Drawing::colTextDim);
+        const ImVec4 fg = active ? Mix(Drawing::colAccent, ImVec4(1, 1, 1, 1), 0.35f)
+                                 : (hov ? Drawing::colText : Drawing::colTextDim);
         const ImU32 col = U32(Alpha(fg, a));
-        DrawIcon(dl, icon, P(p.x + 24.f, p.y + sz.y * 0.5f), 8.f, col);
+        
+        DrawIcon(dl, icon, P(p.x + 24.f, p.y + sz.y * 0.5f), 9.f, col);
         Txt(dl, P(p.x + 46.f, p.y + (sz.y - TxtH()) * 0.5f), col, label);
+
         return clicked;
     }
 
@@ -126,9 +333,10 @@ namespace Widgets {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = 30.f;
         const float seg = (w - 6.f) * 0.5f;
-        const float t = Anim(ImGui::GetID("##lang"), (float)Drawing::nLanguage, 14.f);
+        const float t = Anim(ImGui::GetID("##lang"), static_cast<float>(Drawing::nLanguage), 14.f);
 
         dl->AddRectFilled(p, P(p.x + w, p.y + h), U32(Drawing::colFrameBg), 8.f);
+        dl->AddRect(p, P(p.x + w, p.y + h), U32(Drawing::colBorder), 8.f);
         const float ix = p.x + 3.f + seg * t;
         dl->AddRectFilled(P(ix, p.y + 3.f), P(ix + seg, p.y + h - 3.f), U32(Drawing::colAccent), 6.f);
 
@@ -144,7 +352,7 @@ namespace Widgets {
             if (ImGui::InvisibleButton("##l", P(seg, h))) Drawing::nLanguage = i;
             if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
             ImGui::PopID();
-            const float sc = 0.92f;
+            const float sc = 0.90f;
             Txt(dl, P(p.x + 3.f + seg * i + (seg - TxtW(names[i], sc)) * 0.5f, p.y + (h - TxtH(sc)) * 0.5f),
                 (Drawing::nLanguage == i) ? onCol : offCol, names[i], sc);
         }
@@ -164,36 +372,39 @@ namespace Widgets {
         ImGui::SetCursorScreenPos(P(g_cardPos.x + kCardPad, g_cardPos.y + kCardPad));
         ImGui::BeginGroup();
 
-        //ImGui::PushStyleColor(ImGuiCol_Text, Drawing::colText);
-        //ImGui::SetWindowFontScale(Drawing::fUiScale * 1.1f);
-        //ImGui::TextUnformatted(title);
-        //ImGui::SetWindowFontScale(Drawing::fUiScale);
-        //ImGui::PopStyleColor();
-
-        if (sub)
+        if (title && title[0] != '\0')
         {
-            //ImGui::PushStyleColor(ImGuiCol_Text, Drawing::colTextDim);
-            //ImGui::SetWindowFontScale(Drawing::fUiScale * 0.88f);
-            //ImGui::TextUnformatted(sub);
-            //ImGui::SetWindowFontScale(Drawing::fUiScale);
-            //ImGui::PopStyleColor();
-        }
+            const float ty = ImGui::GetCursorScreenPos().y;
+            Txt(dl, P(g_cardPos.x + kCardPad, ty), U32(Drawing::colText), title, 1.08f);
 
-        if (chip)
-        {
-            //const float sc = 0.82f;
-            //const float cw = TxtW(chip, sc) + 28.f, ch = 22.f;
-            //const ImVec2 cp = P(g_cardPos.x + g_cardW - kCardPad - cw, g_cardPos.y + kCardPad);
-            //const ImVec4 base = chipOn ? ImVec4(0.30f, 0.85f, 0.50f, 1.f) : Drawing::colTextDim;
-            //dl->AddRectFilled(cp, P(cp.x + cw, cp.y + ch), U32(Alpha(base, 0.16f)), ch * 0.5f);
-            //dl->AddCircleFilled(P(cp.x + 12.f, cp.y + ch * 0.5f), 3.5f, U32(base));
-            //Txt(dl, P(cp.x + 22.f, cp.y + (ch - TxtH(sc)) * 0.5f), U32(base), chip, sc);
-        }
+            if (chip && chip[0] != '\0')
+            {
+                const float sc = 0.82f;
+                const float cw = TxtW(chip, sc) + 26.f;
+                const float ch = 20.f;
+                const ImVec2 cp = P(g_cardPos.x + g_cardW - kCardPad - cw, ty - 1.f);
+                const ImU32 dotCol = chipOn ? IM_COL32(34, 197, 94, 255) : U32(Drawing::colTextDim);
+                const ImU32 bgCol = chipOn ? IM_COL32(34, 197, 94, 30) : U32(Alpha(Drawing::colTextDim, 0.15f));
 
-        //ImGui::Dummy(P(0, 4));
-        //const float y = ImGui::GetCursorScreenPos().y;
-        //dl->AddLine(P(g_cardPos.x + kCardPad, y), P(g_cardPos.x + g_cardW - kCardPad, y), U32(Drawing::colBorder));
-        //ImGui::Dummy(P(0, 4));
+                dl->AddRectFilled(cp, P(cp.x + cw, cp.y + ch), bgCol, ch * 0.5f);
+                dl->AddRect(cp, P(cp.x + cw, cp.y + ch), chipOn ? IM_COL32(34, 197, 94, 70) : U32(Alpha(Drawing::colBorder, 0.5f)), ch * 0.5f);
+                dl->AddCircleFilled(P(cp.x + 10.f, cp.y + ch * 0.5f), 3.f, dotCol);
+                Txt(dl, P(cp.x + 18.f, cp.y + (ch - TxtH(sc)) * 0.5f), dotCol, chip, sc);
+            }
+
+            ImGui::Dummy(P(0, TxtH(1.08f) + 2.f));
+
+            if (sub && sub[0] != '\0')
+            {
+                const float sy = ImGui::GetCursorScreenPos().y;
+                Txt(dl, P(g_cardPos.x + kCardPad, sy), U32(Drawing::colTextDim), sub, 0.86f);
+                ImGui::Dummy(P(0, TxtH(0.86f) + 6.f));
+            }
+
+            const float sepY = ImGui::GetCursorScreenPos().y + 2.f;
+            dl->AddLine(P(g_cardPos.x + kCardPad, sepY), P(g_cardPos.x + g_cardW - kCardPad, sepY), U32(Alpha(Drawing::colBorder, 0.6f)));
+            ImGui::Dummy(P(0, 8.f));
+        }
     }
 
     void EndCard()
@@ -203,19 +414,30 @@ namespace Widgets {
         const float yEnd = ImGui::GetItemRectMax().y + kCardPad;
 
         g_split.SetCurrentChannel(dl, 0);
-        const ImVec2 a = g_cardPos, b = P(g_cardPos.x + g_cardW, yEnd);
-        dl->AddRectFilled(a, b, U32(Drawing::colCard), Drawing::fFrameRounding + 4.f);
-        dl->AddRect(a, b, U32(Drawing::colBorder), Drawing::fFrameRounding + 4.f);
+        const ImVec2 a = g_cardPos;
+        const ImVec2 b = P(g_cardPos.x + g_cardW, yEnd);
+        const float rounding = Drawing::fFrameRounding + 3.f;
+
+        // Subtle drop shadow
+        dl->AddRectFilled(P(a.x, a.y + 2.f), P(b.x, b.y + 3.f), IM_COL32(0, 0, 0, 25), rounding);
+
+        // Card background
+        dl->AddRectFilled(a, b, U32(Drawing::colCard), rounding);
+        dl->AddRect(a, b, U32(Drawing::colBorder), rounding, 0, 1.0f);
+
+        // Top edge glass specular reflection
+        dl->AddLine(P(a.x + rounding, a.y + 1.f), P(b.x - rounding, a.y + 1.f), IM_COL32(255, 255, 255, 24));
+
         g_split.Merge(dl);
 
-        ImGui::SetCursorScreenPos(P(g_cardPos.x - kMargin, yEnd + 2.f));
+        ImGui::SetCursorScreenPos(P(g_cardPos.x - kMargin, yEnd + 8.f));
         ImGui::Dummy(P(0, 0));
     }
 
     bool SettingRow(const char* label, const char* desc, bool* v, bool last)
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        const float h = 54.f;
+        const float h = 50.f;
         const ImVec2 p = ImGui::GetCursorScreenPos();
         const float w = g_innerW;
 
@@ -224,28 +446,47 @@ namespace Widgets {
         const bool hov = ImGui::IsItemHovered();
         if (clicked) *v = !*v;
         const ImGuiID tid = ImGui::GetID("##tg");
+        const ImGuiID hid = ImGui::GetID("##row_hov");
         ImGui::PopID();
         if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 
-        if (hov)
-            dl->AddRectFilled(P(p.x - 6.f, p.y), P(p.x + w + 6.f, p.y + h), U32(Alpha(Drawing::colText, 0.035f)), 8.f);
+        const float ht = Anim(hid, hov ? 1.f : 0.f, 14.f);
+        if (ht > 0.01f)
+        {
+            dl->AddRectFilled(P(p.x - 6.f, p.y), P(p.x + w + 6.f, p.y + h),
+                U32(Alpha(Drawing::colText, 0.04f * ht)), 6.f);
+        }
 
-        Txt(dl, P(p.x, p.y + 9.f), U32(Drawing::colText), label);
-        Txt(dl, P(p.x, p.y + 9.f + TxtH() + 4.f), U32(Drawing::colTextDim), desc, 0.86f);
-
-        const float tw = 42.f, th = 22.f;
-        const ImVec2 tp = P(p.x + w - tw, p.y + (h - th) * 0.5f);
         const float t = Anim(tid, *v ? 1.f : 0.f, 16.f);
-        const ImVec4 off = Mix(Drawing::colFrameBg, Drawing::colText, 0.14f);
-        dl->AddRectFilled(tp, P(tp.x + tw, tp.y + th), U32(Mix(off, Drawing::colAccent, t)), th * 0.5f);
+        if (t > 0.01f)
+        {
+            dl->AddCircleFilled(P(p.x + 3.f, p.y + 16.f), 2.5f * t, U32(Alpha(Drawing::colAccent, t)));
+        }
+
+        const float textOffset = 14.f;
+        Txt(dl, P(p.x + textOffset, p.y + 7.f), U32(Drawing::colText), label);
+        Txt(dl, P(p.x + textOffset, p.y + 7.f + TxtH() + 3.f), U32(Drawing::colTextDim), desc, 0.84f);
+
+        // Switch
+        const float tw = 44.f, th = 22.f;
+        const ImVec2 tp = P(p.x + w - tw, p.y + (h - th) * 0.5f);
+
+        const ImVec4 offTrack = Mix(Drawing::colFrameBg, Drawing::colText, 0.12f);
+        const ImVec4 onTrack = Drawing::colAccent;
+        const ImVec4 curTrack = Mix(offTrack, onTrack, t);
+
+        dl->AddRectFilled(tp, P(tp.x + tw, tp.y + th), U32(curTrack), th * 0.5f);
+        dl->AddRect(tp, P(tp.x + tw, tp.y + th), U32(Mix(Alpha(Drawing::colBorder, 0.8f), Drawing::colAccent, t)), th * 0.5f);
+
         const float kx = tp.x + th * 0.5f + (tw - th) * t;
-        dl->AddCircleFilled(P(kx + 0.5f, tp.y + th * 0.5f + 1.f), th * 0.5f - 3.f, IM_COL32(0, 0, 0, 40));   
-        dl->AddCircleFilled(P(kx, tp.y + th * 0.5f), th * 0.5f - 3.f, IM_COL32(255, 255, 255, 255));
+        const float ky = tp.y + th * 0.5f;
+        dl->AddCircleFilled(P(kx + 0.5f, ky + 1.2f), th * 0.5f - 3.f, IM_COL32(0, 0, 0, 50));
+        dl->AddCircleFilled(P(kx, ky), th * 0.5f - 3.f, IM_COL32(255, 255, 255, 255));
 
         if (!last)
         {
-            const float ly = p.y + h + ImGui::GetStyle().ItemSpacing.y * 0.5f;
-            dl->AddLine(P(p.x, ly), P(p.x + w, ly), U32(Alpha(Drawing::colBorder, 0.7f)));
+            const float ly = p.y + h + ImGui::GetStyle().ItemSpacing.y * 0.5f - 1.f;
+            dl->AddLine(P(p.x, ly), P(p.x + w, ly), U32(Alpha(Drawing::colBorder, 0.5f)));
         }
         return clicked;
     }
@@ -258,7 +499,7 @@ namespace Widgets {
         Txt(dl, P(p.x, p.y + (h - TxtH()) * 0.5f), U32(Drawing::colText), label);
 
         ImGui::PushID(label);
-        ImGui::SetCursorScreenPos(P(p.x + g_innerW - 34.f, p.y + (h - ImGui::GetFrameHeight()) * 0.5f));
+        ImGui::SetCursorScreenPos(P(p.x + g_innerW - 36.f, p.y + (h - ImGui::GetFrameHeight()) * 0.5f));
         const bool ch = ImGui::ColorEdit3("##c", &c->x,
             ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel);
         ImGui::PopID();
@@ -287,16 +528,24 @@ namespace Widgets {
         ImGui::Dummy(P(g_innerW, h));
         return ch;
     }
+
     void StatusLine(const std::string& text)
     {
         if (text.empty()) return;
         ImGui::Spacing();
-        ImGui::PushStyleColor(ImGuiCol_Text, Drawing::colTextDim);
-        ImGui::TextWrapped("%s", text.c_str());
-        ImGui::PopStyleColor();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float w = g_innerW;
+        const float h = 30.f;
+
+        dl->AddRectFilled(p, P(p.x + w, p.y + h), U32(Alpha(Drawing::colFrameBg, 0.8f)), 6.f);
+        dl->AddRect(p, P(p.x + w, p.y + h), U32(Alpha(Drawing::colBorder, 0.6f)), 6.f);
+        dl->AddCircleFilled(P(p.x + 12.f, p.y + h * 0.5f), 3.f, U32(Drawing::colAccent));
+
+        Txt(dl, P(p.x + 22.f, p.y + (h - TxtH(0.85f)) * 0.5f), U32(Drawing::colText), text.c_str(), 0.85f);
+        ImGui::Dummy(P(w, h));
     }
 
-    // Compact switch used by the Misc list.
     bool ToggleSwitch(const char* id, bool* v)
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -316,17 +565,16 @@ namespace Widgets {
         const ImVec4 off = Mix(Drawing::colFrameBg, Drawing::colText, 0.14f);
         dl->AddRectFilled(p, P(p.x + tw, p.y + th),
             U32(Mix(off, Drawing::colAccent, t)), th * 0.5f);
+        dl->AddRect(p, P(p.x + tw, p.y + th),
+            U32(Mix(Alpha(Drawing::colBorder, 0.7f), Drawing::colAccent, t)), th * 0.5f);
 
         const float kx = p.x + th * 0.5f + (tw - th) * t;
-        dl->AddCircleFilled(P(kx + 0.5f, p.y + th * 0.5f + 1.f),
-            th * 0.5f - 3.f, IM_COL32(0, 0, 0, 40));
-        dl->AddCircleFilled(P(kx, p.y + th * 0.5f),
+        const float ky = p.y + th * 0.5f;
+        dl->AddCircleFilled(P(kx + 0.5f, ky + 1.f),
+            th * 0.5f - 3.f, IM_COL32(0, 0, 0, 45));
+        dl->AddCircleFilled(P(kx, ky),
             th * 0.5f - 3.f, IM_COL32(255, 255, 255, 255));
 
         return clicked;
     }
 }
-
-
-
-

@@ -359,3 +359,107 @@ inline bool SetMiscFlag(
     status = flag.key + " = " + result.substr(std::min<size_t>(3, result.size()));
     return true;
 }
+
+// ---------------------------------------------------------------
+//  Custom Reaction (Reaction.txt)
+// ---------------------------------------------------------------
+inline bool ApplyCustomReaction(
+    const std::string& text,
+    int typeId,
+    std::string* status = nullptr
+) {
+    if (text.empty()) {
+        if (status) *status = "Please enter reaction text or emoji.";
+        return false;
+    }
+
+    std::string escapedText;
+    for (char c : text) {
+        if (c == '\\') escapedText += "\\\\";
+        else if (c == '"') escapedText += "\\\"";
+        else if (c == '\n') escapedText += "\\n";
+        else if (c == '\r') escapedText += "\\r";
+        else escapedText += c;
+    }
+
+    std::ostringstream js;
+    js << "(() => {\n"
+       << "  try {\n"
+       << "    if (typeof webpackJsonp === 'undefined') return 'Error: webpackJsonp not found (is Zalo running?)';\n"
+       << "    let r = (window._zr && window._zr.r) ? window._zr.r : null;\n"
+       << "    if (!r) {\n"
+       << "      const mid = 'z_' + Math.random().toString(36).slice(2);\n"
+       << "      const mod = {};\n"
+       << "      mod[mid] = (m, e, req) => { r = req; };\n"
+       << "      webpackJsonp.push([[mid], mod, [[mid]]]);\n"
+       << "    }\n"
+       << "    if (!r) return 'Error: Cannot get webpack require';\n"
+       << "    const fBUP = r('fBUP');\n"
+       << "    const ofhN = r('ofhN');\n"
+       << "    if (!fBUP || !ofhN) return 'Error: Modules fBUP or ofhN not found';\n"
+       << "    const f = fBUP.default;\n"
+       << "    const b = ofhN.b;\n"
+       << "    if (!f || !b) return 'Error: Reaction module export missing';\n"
+       << "    const s = (window._zr && window._zr.s) ? window._zr.s : f.sendReactionMessage;\n"
+       << "    const TEXT = \"" << escapedText << "\", TYPE = " << typeId << ";\n"
+       << "    b.checkIcon([{rType: TYPE, rIcon: TEXT}]);\n"
+       << "    f.sendReactionMessage = function(...a) {\n"
+       << "      try {\n"
+       << "        if (window._zr && window._zr.enabled && a && a[1] && a[1][0] && a[1][0].message) {\n"
+       << "          const o = JSON.parse(a[1][0].message);\n"
+       << "          o.rType = window._zr.type;\n"
+       << "          o.rIcon = window._zr.text;\n"
+       << "          a[1][0].message = JSON.stringify(o);\n"
+       << "        }\n"
+       << "      } catch (err) {}\n"
+       << "      return s.apply(f, a);\n"
+       << "    };\n"
+       << "    window._zr = {r, f, b, s, text: TEXT, type: TYPE, enabled: true};\n"
+       << "    return 'SUCCESS';\n"
+       << "  } catch (ex) {\n"
+       << "    return 'Error: ' + ex.message;\n"
+       << "  }\n"
+       << "})()";
+
+    std::string outVal;
+    const bool ok = ExecuteJavaScriptInternal(js.str(), false, &outVal);
+    if (status) {
+        if (!ok) {
+            *status = "Failed to communicate with Zalo (CDP 9222).";
+        } else if (outVal.find("SUCCESS") != std::string::npos) {
+            *status = "Custom reaction active: \"" + text + "\" (Type " + std::to_string(typeId) + ")";
+        } else {
+            *status = outVal.empty() ? "Custom reaction applied." : outVal;
+        }
+    }
+    return ok;
+}
+
+inline bool RemoveCustomReaction(
+    std::string* status = nullptr
+) {
+    const std::string js =
+       "(() => {\n"
+       "  try {\n"
+       "    if (window._zr) {\n"
+       "      if (window._zr.f && window._zr.s) {\n"
+       "        window._zr.f.sendReactionMessage = window._zr.s;\n"
+       "      }\n"
+       "      window._zr.enabled = false;\n"
+       "      return 'SUCCESS';\n"
+       "    }\n"
+       "    return 'Not hooked';\n"
+       "  } catch (ex) { return 'Error: ' + ex.message; }\n"
+       "})()";
+
+    std::string outVal;
+    const bool ok = ExecuteJavaScriptInternal(js, false, &outVal);
+    if (status) {
+        if (!ok) {
+            *status = "Failed to communicate with Zalo (CDP 9222).";
+        } else {
+            *status = "Default Zalo reactions restored.";
+        }
+    }
+    return ok;
+}

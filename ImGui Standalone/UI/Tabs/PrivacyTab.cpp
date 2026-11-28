@@ -33,17 +33,21 @@ namespace Tabs {
     {
         auto apply = []() { ApplyPrivacy(); };
 
-        BeginCard(Drawing::T("privacy_title"), Drawing::T("privacy_desc"));
+        const bool anyActive = Drawing::blur_msg || Drawing::blur_image || Drawing::blur_sticker ||
+                               Drawing::blur_ai_sticker || Drawing::blur_url || Drawing::blur_embed ||
+                               Drawing::blur_conversation_list;
 
-        if (ImGui::Button(Drawing::T("enable_all"), P(150.f, 30.f)))
+        BeginCard(Drawing::T("privacy_title"), Drawing::T("privacy_desc"), anyActive ? "Active" : "Disabled", anyActive);
+
+        if (PrimaryButton(Drawing::T("enable_all"), P(150.f, 32.f)))
         {
             Drawing::blur_msg = Drawing::blur_image = Drawing::blur_sticker = true;
             Drawing::blur_ai_sticker = Drawing::blur_url = Drawing::blur_embed = true;
             Drawing::blur_conversation_list = true;
             apply();
         }
-        ImGui::SameLine();
-        if (ImGui::Button(Drawing::T("disable_all"), P(150.f, 30.f)))
+        ImGui::SameLine(0.f, 10.f);
+        if (SecondaryButton(Drawing::T("disable_all"), P(150.f, 32.f)))
         {
             Drawing::blur_msg = Drawing::blur_image = Drawing::blur_sticker = false;
             Drawing::blur_ai_sticker = Drawing::blur_url = Drawing::blur_embed = false;
@@ -51,6 +55,7 @@ namespace Tabs {
             apply();
         }
 
+        ImGui::Spacing();
         ImGui::Spacing();
 
         bool changed = false;
@@ -68,4 +73,3 @@ namespace Tabs {
         EndCard();
     }
 } // namespace Tabs
-

@@ -11,6 +11,13 @@ using namespace Widgets;
 #include "../../Utils/FileDialog.hpp"
 
 namespace {
+    // Custom Reaction state (Reaction.txt)
+    char        g_reactionText[64] = "oke";
+    int         g_reactionType = 252;
+    std::string g_reactionStatus;
+    bool        g_reactionActive = false;
+
+    // Live config flags state
     std::vector<MiscFlag> g_miscFlags;
     bool                  g_miscFetched = false;
     std::string           g_miscStatus;
@@ -21,9 +28,63 @@ namespace {
 namespace Tabs {
     void RenderMiscTab()
     {
+        // -----------------------------------------------------------------
+        // 1. Custom Message Reaction (Reaction.txt)
+        // -----------------------------------------------------------------
+        BeginCard(Drawing::T("reaction_title"), Drawing::T("reaction_desc"),
+            g_reactionActive ? "Active" : "Off", g_reactionActive);
+
+        ImGui::TextUnformatted(Drawing::T("reaction_text_label"));
+        ImGui::SetNextItemWidth(180.f);
+        ImGui::InputText("##react_text", g_reactionText, sizeof(g_reactionText));
+        ImGui::SameLine(0.f, 16.f);
+
+        ImGui::TextUnformatted(Drawing::T("reaction_type_label"));
+        ImGui::SameLine(0.f, 8.f);
+        ImGui::SetNextItemWidth(90.f);
+        ImGui::InputInt("##react_type", &g_reactionType, 0, 0);
+
+        ImGui::Spacing();
+        ImGui::TextDisabled("%s", Drawing::T("reaction_presets"));
+        ImGui::SameLine(0.f, 10.f);
+        const char* presets[] = { "🤡", "❤️", "🔥", "🎉", "🤣", "💯", "oke", "VIP" };
+        for (int i = 0; i < 8; ++i)
+        {
+            if (i > 0) ImGui::SameLine(0.f, 6.f);
+            if (SecondaryButton(presets[i], P(46.f, 26.f)))
+            {
+                strncpy_s(g_reactionText, presets[i], _TRUNCATE);
+            }
+        }
+
+        ImGui::Spacing();
+        ImGui::Spacing();
+
+        if (PrimaryButton(Drawing::T("apply_reaction"), P(170.f, 32.f)))
+        {
+            if (ApplyCustomReaction(g_reactionText, g_reactionType, &g_reactionStatus))
+            {
+                g_reactionActive = true;
+            }
+        }
+        ImGui::SameLine(0.f, 10.f);
+        if (DangerButton(Drawing::T("reset_reaction"), P(160.f, 32.f)))
+        {
+            if (RemoveCustomReaction(&g_reactionStatus))
+            {
+                g_reactionActive = false;
+            }
+        }
+
+        StatusLine(g_reactionStatus);
+        EndCard();
+
+        // -----------------------------------------------------------------
+        // 2. Live Configuration Flags
+        // -----------------------------------------------------------------
         BeginCard(Drawing::T("misc_title"), Drawing::T("misc_desc"));
 
-        if (ImGui::Button(Drawing::T("fetch_all"), P(230.f, 34.f)))
+        if (PrimaryButton(Drawing::T("fetch_all"), P(200.f, 34.f)))
         {
             g_miscStatus = "Fetching live config from Zalo...";
             g_miscFlags.clear();
@@ -31,14 +92,14 @@ namespace Tabs {
             g_miscVisible = 80;
             g_miscSearch[0] = '\0';
         }
-        ImGui::SameLine();
+        ImGui::SameLine(0.f, 14.f);
 
         if (g_miscFetched) {
-            ImGui::Text(Drawing::T("misc_count"),
+            ImGui::TextColored(Drawing::colAccent, Drawing::T("misc_count"),
                 static_cast<int>(g_miscFlags.size()));
         }
         else {
-            ImGui::TextUnformatted(Drawing::T("misc_fetch_hint"));
+            ImGui::TextDisabled("%s", Drawing::T("misc_fetch_hint"));
         }
 
         StatusLine(g_miscStatus);
@@ -74,109 +135,101 @@ namespace Tabs {
         }
 
         const int shown = std::min<int>(g_miscVisible, static_cast<int>(matches.size()));
-        ImGui::Text(Drawing::T("misc_showing"), shown,
+        ImGui::TextDisabled(Drawing::T("misc_showing"), shown,
             static_cast<int>(matches.size()));
 
-        ImGui::BeginChild("##misc_list", P(g_innerW, 270.f), true);
+        ImGui::BeginChild("##misc_list", P(g_innerW, 260.f), true);
 
-        for (int n = 0; n < shown; ++n)
+        if (ImGui::BeginTable("##flags_table", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH))
         {
-            MiscFlag& flag = g_miscFlags[matches[n]];
+            ImGui::TableSetupColumn("Key", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthFixed, 250.f);
 
-            ImGui::PushID(matches[n]);
-
-            // Layout per row: [Name] ([Value] / [Toggle]) [Apply]
-            // Toggle / edit only changes the pending value; nothing is
-            // sent to Zalo until Apply is pressed.
-            ImGui::TextUnformatted(flag.key.c_str());
-
-            if (flag.type == "bool")
+            for (int n = 0; n < shown; ++n)
             {
-                ImGui::SameLine();
-                ToggleSwitch("##value", &flag.b);
-                flag.dirty = (flag.b != flag.appliedB);
-                ImGui::SameLine();
-                ImGui::TextDisabled("(%s)", flag.b ? "true" : "false");
-                ImGui::SameLine();
-                if (ImGui::Button(Drawing::T("apply"), P(64.f, 22.f)))
+                MiscFlag& flag = g_miscFlags[matches[n]];
+                ImGui::PushID(matches[n]);
+
+                ImGui::TableNextRow(0, 28.f);
+
+                ImGui::TableSetColumnIndex(0);
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(flag.key.c_str());
+
+                ImGui::TableSetColumnIndex(1);
+                if (flag.type == "bool")
                 {
-                    std::string status;
-                    if (SetMiscFlag(flag, flag.b ? "true" : "false", status)) {
-                        flag.appliedB = flag.b;
-                        flag.appliedText = flag.b ? "true" : "false";
-                        flag.text = flag.appliedText;
-                        flag.dirty = false;
+                    ToggleSwitch("##value", &flag.b);
+                    flag.dirty = (flag.b != flag.appliedB);
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("(%s)", flag.b ? "true" : "false");
+                    ImGui::SameLine();
+                    if (SecondaryButton(Drawing::T("apply"), P(64.f, 22.f)))
+                    {
+                        std::string status;
+                        if (SetMiscFlag(flag, flag.b ? "true" : "false", status)) {
+                            flag.appliedB = flag.b;
+                            flag.appliedText = flag.b ? "true" : "false";
+                            flag.text = flag.appliedText;
+                            flag.dirty = false;
+                        }
+                        g_miscStatus = status;
                     }
-                    g_miscStatus = status;
                 }
-            }
-            else if (flag.type == "number")
-            {
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(80.f);
-                ImGui::InputDouble("##value", &flag.num, 0.0, 0.0, "%.6g");
-                flag.dirty = (flag.num != flag.appliedNum);
-                ImGui::SameLine();
-                if (ImGui::Button(Drawing::T("apply"), P(64.f, 22.f)))
+                else if (flag.type == "number")
                 {
-                    char literal[64];
-                    snprintf(literal, sizeof(literal), "%.17g", flag.num);
-                    std::string status;
-                    if (SetMiscFlag(flag, literal, status)) {
-                        flag.appliedNum = flag.num;
-                        flag.appliedText = std::string(literal);
-                        flag.text = std::string(literal);
-                        flag.dirty = false;
+                    ImGui::SetNextItemWidth(90.f);
+                    ImGui::InputDouble("##value", &flag.num, 0.0, 0.0, "%.6g");
+                    flag.dirty = (flag.num != flag.appliedNum);
+                    ImGui::SameLine();
+                    if (SecondaryButton(Drawing::T("apply"), P(64.f, 22.f)))
+                    {
+                        std::string status;
+                        char buf[64];
+                        snprintf(buf, sizeof(buf), "%.10g", flag.num);
+                        if (SetMiscFlag(flag, buf, status)) {
+                            flag.appliedNum = flag.num;
+                            flag.appliedText = buf;
+                            flag.text = flag.appliedText;
+                            flag.dirty = false;
+                        }
+                        g_miscStatus = status;
                     }
-                    g_miscStatus = status;
                 }
-            }
-            else if (flag.type == "string")
-            {
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(140.f);
-                ImGui::InputText("##value", flag.strBuf, sizeof(flag.strBuf));
-                flag.dirty = (std::string(flag.strBuf) != flag.appliedText);
-                ImGui::SameLine();
-                if (ImGui::Button(Drawing::T("apply"), P(64.f, 22.f)))
+                else
                 {
-                    const std::string literal =
-                        "\"" + JsonEscapeValue(flag.strBuf) + "\"";
-                    std::string status;
-                    if (SetMiscFlag(flag, literal, status)) {
-                        flag.appliedText = flag.strBuf;
-                        flag.text = flag.strBuf;
-                        flag.dirty = false;
+                    ImGui::SetNextItemWidth(150.f);
+                    char buf[256];
+                    strncpy_s(buf, flag.text.c_str(), _TRUNCATE);
+                    if (ImGui::InputText("##value", buf, sizeof(buf))) {
+                        flag.text = buf;
+                        flag.dirty = (flag.text != flag.appliedText);
                     }
-                    g_miscStatus = status;
+                    ImGui::SameLine();
+                    if (SecondaryButton(Drawing::T("apply"), P(64.f, 22.f)))
+                    {
+                        std::string status;
+                        if (SetMiscFlag(flag, flag.text, status)) {
+                            flag.appliedText = flag.text;
+                            flag.dirty = false;
+                        }
+                        g_miscStatus = status;
+                    }
                 }
-            }
-            else
-            {
-                ImGui::SameLine();
-                ImGui::TextDisabled("[%s] = %s", flag.type.c_str(),
-                    flag.text.c_str());
-                ImGui::SameLine();
-                ImGui::BeginDisabled();
-                ImGui::Button(Drawing::T("apply"), P(64.f, 22.f));
-                ImGui::EndDisabled();
+
+                ImGui::PopID();
             }
 
-            ImGui::PopID();
-
-            if (n + 1 < shown) ImGui::Separator();
+            ImGui::EndTable();
         }
-
-        ImGui::EndChild();
 
         if (shown < static_cast<int>(matches.size()))
         {
-            if (ImGui::Button(Drawing::T("load_more"), P(160.f, 30.f))) {
+            if (SecondaryButton(Drawing::T("load_more"), P(160.f, 28.f)))
                 g_miscVisible += 80;
-            }
         }
 
+        ImGui::EndChild();
         EndCard();
     }
 } // namespace Tabs
-

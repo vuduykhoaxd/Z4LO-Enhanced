@@ -17,33 +17,38 @@ namespace {
 namespace Tabs {
     void RenderDebugTab()
     {
-        BeginCard(Drawing::T("debug_title"), Drawing::T("debug_desc"));
+        const bool isRunning = IsZaloRunning();
+        BeginCard(Drawing::T("debug_title"), Drawing::T("debug_desc"), isRunning ? "Online" : "Offline", isRunning);
 
         ImGui::Text(Drawing::T("zalo_status"),
-            IsZaloRunning() ? Drawing::T("running") : Drawing::T("not_running"));
+            isRunning ? Drawing::T("running") : Drawing::T("not_running"));
 
         ImGui::Spacing();
-        if (ImGui::Button(Drawing::T("force_stop"), P(170.f, 32.f)))
+        ImGui::Spacing();
+
+        if (DangerButton(Drawing::T("force_stop"), P(170.f, 34.f)))
         {
             ForceStopZalo();
-            g_debugStatus = "Zalo stopped.";
+            g_debugStatus = "Zalo process stopped.";
         }
-        ImGui::SameLine();
-        if (ImGui::Button(Drawing::T("open_debug"), P(210.f, 32.f)))
+        ImGui::SameLine(0.f, 12.f);
+        if (PrimaryButton(Drawing::T("open_debug"), P(210.f, 34.f)))
         {
             OpenZaloDebugging();
             g_debugStatus = "Launching Zalo with --remote-debugging-port=9222...";
         }
 
         ImGui::Spacing();
-        if (ImGui::Button(Drawing::T("disable_touch"), P(210.f, 32.f)))
+        ImGui::Spacing();
+
+        if (SecondaryButton(Drawing::T("disable_touch"), P(210.f, 34.f)))
         {
             ExecuteJavaScript(SIMULATE_MOUSE_JS, true);
             ExecuteJavaScript(SIMULATE_TOUCH_JS, true);
             g_debugStatus = "Touch emulation disabled.";
         }
-        ImGui::SameLine();
-        if (ImGui::Button(Drawing::T("test_cdp"), P(190.f, 32.f)))
+        ImGui::SameLine(0.f, 12.f);
+        if (SecondaryButton(Drawing::T("test_cdp"), P(190.f, 34.f)))
         {
             const std::string ws = GetWebSocketUrl();
             g_debugStatus = ws.empty()
@@ -55,4 +60,3 @@ namespace Tabs {
         EndCard();
     }
 } // namespace Tabs
-

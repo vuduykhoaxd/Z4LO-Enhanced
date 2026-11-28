@@ -15,6 +15,10 @@ inline std::wstring OpenFileDialogW(
     const wchar_t* title,
     const wchar_t* filter
 ) {
+    if (!owner) {
+        owner = ::GetActiveWindow();
+        if (!owner) owner = ::GetForegroundWindow();
+    }
     wchar_t file[MAX_PATH]{};
 
     OPENFILENAMEW ofn{};

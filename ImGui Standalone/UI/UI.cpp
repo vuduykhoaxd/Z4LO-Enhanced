@@ -1,5 +1,6 @@
 #include "UI.h"
 #include "Drawing.h"
+#include <filesystem>
 
 ID3D11Device* UI::pd3dDevice = nullptr;
 ID3D11DeviceContext* UI::pd3dDeviceContext = nullptr;
@@ -125,7 +126,6 @@ void SetupFonts()
 {
     ImGuiIO& io = ImGui::GetIO();
 
-    // Xoá font mặc định
     io.Fonts->Clear();
 
     // Windows: Segoe UI — hỗ trợ đầy đủ tiếng Việt
@@ -134,20 +134,48 @@ void SetupFonts()
     cfg.OversampleV = 2;
     cfg.PixelSnapH = true;
 
-    // Ranges: Latin cơ bản + Latin Extended (chứa toàn bộ dấu VN)
-    static const ImWchar ranges[] =
+    // Ranges: Latin cơ bản + Latin Extended (chứa toàn bộ dấu VN) + Punctuation + Arrows
+    static const ImWchar base_ranges[] =
     {
         0x0020, 0x00FF,   // Basic Latin + Latin-1 Supplement
         0x0100, 0x024F,   // Latin Extended-A + B  ← chứa ă â ê ô ơ ư đ
         0x0300, 0x036F,   // Combining Diacritical Marks (thanh điệu)
         0x1E00, 0x1EFF,   // Latin Extended Additional ← chứa ạ ả ấ ầ ẩ ẫ ậ ...
+        0x2000, 0x206F,   // General Punctuation (•, –, —, etc.)
+        0x2190, 0x21FF,   // Arrows (←, →, ↑, ↓)
+        0x25A0, 0x25FF,   // Geometric Shapes
         0,
     };
 
     io.Fonts->AddFontFromFileTTF(
         "C:\\Windows\\Fonts\\segoeui.ttf",
-        18.0f, &cfg, ranges
+        18.0f, &cfg, base_ranges
     );
+
+    // Merge Segoe UI Emoji để hỗ trợ emoji 🤡 (0x1F921), ❤️, 🔥, 🎉, 💯, v.v.
+    static const ImWchar emoji_ranges[] =
+    {
+        0x2600,  0x27BF,  // Miscellaneous Symbols & Dingbats (❤️, ⭐, ⚡, ☕...)
+        0x2B00,  0x2BFF,  // Misc Symbols & Arrows
+        0x1F300, 0x1F5FF, // Misc Symbols & Pictographs (🎉, 🔥, 💯, 👑, 💎...)
+        0x1F600, 0x1F64F, // Emoticons (😀, 😂, 🤣, 😭, 😡...)
+        0x1F680, 0x1F6FF, // Transport & Map Symbols (🚀, 🚗...)
+        0x1F900, 0x1FAFF, // Supplemental Symbols & Pictographs (🤡 = 0x1F921, 🥳, 🥺, 🤙...)
+        0,
+    };
+
+    ImFontConfig emoji_cfg;
+    emoji_cfg.MergeMode = true;
+    emoji_cfg.OversampleH = 1;
+    emoji_cfg.OversampleV = 1;
+    emoji_cfg.PixelSnapH = true;
+
+    if (std::filesystem::exists("C:\\Windows\\Fonts\\seguiemj.ttf")) {
+        io.Fonts->AddFontFromFileTTF(
+            "C:\\Windows\\Fonts\\seguiemj.ttf",
+            18.0f, &emoji_cfg, emoji_ranges
+        );
+    }
 
     io.Fonts->Build();
 }

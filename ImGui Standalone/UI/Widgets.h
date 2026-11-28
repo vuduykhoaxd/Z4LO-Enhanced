@@ -6,11 +6,11 @@
 #include "Drawing.h"
 
 namespace Widgets {
-    constexpr float kSidebarW = 204.f;
-    constexpr float kHeaderH  = 68.f;
-    constexpr float kFooterH  = 30.f;
-    constexpr float kMargin   = 24.f;
-    constexpr float kCardPad  = 18.f;
+    constexpr float kSidebarW = 216.f;
+    constexpr float kHeaderH  = 64.f;
+    constexpr float kFooterH  = 32.f;
+    constexpr float kMargin   = 22.f;
+    constexpr float kCardPad  = 16.f;
 
     inline ImVec2 P(float x, float y) { return ImVec2(x, y); }
     inline ImU32  U32(const ImVec4& c) { return ImGui::ColorConvertFloat4ToU32(c); }
@@ -36,7 +36,10 @@ namespace Widgets {
 
     void DrawIcon(ImDrawList* dl, int type, ImVec2 c, float r, ImU32 col);
     void DrawLogo(ImDrawList* dl, ImVec2 p, float size);
+    void DrawPulseDot(ImDrawList* dl, ImVec2 center, float radius, ImU32 color);
     bool PrimaryButton(const char* label, ImVec2 size);
+    bool SecondaryButton(const char* label, ImVec2 size);
+    bool DangerButton(const char* label, ImVec2 size);
     bool NavItem(const char* id, const char* label, int icon, bool active, bool enabled);
     void LanguageSwitch(ImVec2 p, float w);
     void BeginCard(const char* title, const char* sub = nullptr, const char* chip = nullptr, bool chipOn = false);

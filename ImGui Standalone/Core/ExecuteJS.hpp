@@ -143,31 +143,38 @@ inline string GetWebSocketUrl() {
         return {};
 
     size_t pos = 0;
+    string fallbackUrl;
 
     while ((pos = json.find("\"type\"", pos)) != string::npos) {
+        size_t start = json.rfind('{', pos);
         size_t end = json.find('}', pos);
 
-        if (end == string::npos)
-            break;
+        if (start == string::npos || end == string::npos || end <= start) {
+            pos += 6;
+            continue;
+        }
 
-        string object = json.substr(pos, end - pos + 1);
+        string object = json.substr(start, end - start + 1);
 
         string type = ExtractJsonString(object, "type");
 
         if (type == "page") {
-            string url = ExtractJsonString(
-                object,
-                "webSocketDebuggerUrl"
-            );
+            string url = ExtractJsonString(object, "webSocketDebuggerUrl");
+            string pageUrl = ExtractJsonString(object, "url");
+            string title = ExtractJsonString(object, "title");
 
-            if (!url.empty())
-                return url;
+            if (!url.empty()) {
+                if (pageUrl.find("index.html") != string::npos || title.find("Zalo") != string::npos)
+                    return url;
+                if (fallbackUrl.empty())
+                    fallbackUrl = url;
+            }
         }
 
         pos = end + 1;
     }
 
-    return {};
+    return fallbackUrl;
 }
 
 inline string JsonEscapeForCdp(const string& input) {

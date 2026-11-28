@@ -7,7 +7,6 @@
 #include "ImGui/imgui_impl_dx11.h"
 #include "ImGui/imgui_impl_win32.h"
 
-
 class Drawing
 {
 public:
@@ -16,7 +15,7 @@ public:
     static ImVec2           vWindowSize;
     static ImGuiWindowFlags WindowFlags;
     static bool             bDraw;
-    static HWND             hwnd;  // hidden D3D11 host (set by UI::Render); visible window is the ImGui viewport
+    static HWND             hwnd;  // hidden D3D11 host
     static void             AttachHwnd(HWND h);
 
     // ---- State ----

@@ -25,9 +25,9 @@ namespace Tabs {
         BeginCard(Drawing::T("preset_title"), Drawing::T("preset_desc"));
         {
             const char* keys[5] = { "p_dark", "p_light", "p_neon", "p_glass", "p_custom" };
-            const float gap = 10.f;
+            const float gap = 12.f;
             const float tileW = (g_innerW - gap * 4.f) / 5.f;
-            const float prevH = 50.f;
+            const float prevH = 56.f;
             const ImVec2 origin = ImGui::GetCursorScreenPos();
 
             for (int i = 0; i < 5; ++i)
@@ -35,7 +35,7 @@ namespace Tabs {
                 const ImVec2 tp = P(origin.x + (tileW + gap) * i, origin.y);
                 ImGui::SetCursorScreenPos(tp);
                 ImGui::PushID(i);
-                if (ImGui::InvisibleButton("##preset", P(tileW, prevH + 22.f))) Drawing::ApplyPreset(i);
+                if (ImGui::InvisibleButton("##preset", P(tileW, prevH + 24.f))) Drawing::ApplyPreset(i);
                 const bool hov = ImGui::IsItemHovered();
                 ImGui::PopID();
                 if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -44,26 +44,49 @@ namespace Tabs {
                 const ImVec4 ac = (i < 4) ? kPresets[i].accent : g_cAccent;
                 const ImVec4 tx = (i < 4) ? kPresets[i].text : g_cText;
                 const bool dark = Luma(bg) < 0.5f;
-                const ImVec4 side = dark ? Mix(bg, ImVec4(0, 0, 0, 1), 0.3f) : Mix(bg, tx, 0.05f);
+                const ImVec4 side = dark ? Mix(bg, ImVec4(0, 0, 0, 1), 0.35f) : Mix(bg, tx, 0.06f);
 
                 const ImVec2 a = tp, b = P(tp.x + tileW, tp.y + prevH);
+                
+                // Card body
                 dl->AddRectFilled(a, b, U32(Alpha(bg, 1.f)), 8.f);
-                dl->AddRectFilled(a, P(a.x + tileW * 0.28f, b.y), U32(Alpha(side, 1.f)), 8.f, ImDrawFlags_RoundCornersLeft);
-                dl->AddRectFilled(P(a.x + tileW * 0.36f, a.y + 10.f), P(a.x + tileW * 0.80f, a.y + 18.f), U32(ac), 3.f);
-                dl->AddRectFilled(P(a.x + tileW * 0.36f, a.y + 26.f), P(a.x + tileW * 0.88f, a.y + 30.f), U32(Alpha(tx, 0.5f)), 2.f);
-                dl->AddRectFilled(P(a.x + tileW * 0.36f, a.y + 35.f), P(a.x + tileW * 0.70f, a.y + 39.f), U32(Alpha(tx, 0.3f)), 2.f);
+                
+                // Mini sidebar
+                dl->AddRectFilled(a, P(a.x + tileW * 0.30f, b.y), U32(Alpha(side, 1.f)), 8.f, ImDrawFlags_RoundCornersLeft);
+                
+                // Mini window control dots
+                const float dotY = a.y + 6.f;
+                dl->AddCircleFilled(P(a.x + 8.f, dotY), 1.8f, IM_COL32(239, 68, 68, 200));
+                dl->AddCircleFilled(P(a.x + 14.f, dotY), 1.8f, IM_COL32(234, 179, 8, 200));
+                dl->AddCircleFilled(P(a.x + 20.f, dotY), 1.8f, IM_COL32(34, 197, 94, 200));
+
+                // Mini preview content bars
+                dl->AddRectFilled(P(a.x + tileW * 0.38f, a.y + 14.f), P(a.x + tileW * 0.82f, a.y + 22.f), U32(ac), 3.f);
+                dl->AddRectFilled(P(a.x + tileW * 0.38f, a.y + 28.f), P(a.x + tileW * 0.88f, a.y + 33.f), U32(Alpha(tx, 0.45f)), 2.f);
+                dl->AddRectFilled(P(a.x + tileW * 0.38f, a.y + 38.f), P(a.x + tileW * 0.72f, a.y + 43.f), U32(Alpha(tx, 0.25f)), 2.f);
 
                 const bool active = (Drawing::nActiveTheme == i);
-                if (active)       dl->AddRect(a, b, U32(Drawing::colAccent), 8.f, 0, 2.f);
-                else if (hov)     dl->AddRect(a, b, U32(Alpha(Drawing::colText, 0.35f)), 8.f);
-                else              dl->AddRect(a, b, U32(Drawing::colBorder), 8.f);
+                if (active)
+                {
+                    dl->AddRect(P(a.x - 1.f, a.y - 1.f), P(b.x + 1.f, b.y + 1.f), U32(Drawing::colAccent), 9.f, 0, 2.0f);
+                    // Glowing outer ring
+                    dl->AddRect(P(a.x - 3.f, a.y - 3.f), P(b.x + 3.f, b.y + 3.f), U32(Alpha(Drawing::colAccent, 0.35f)), 11.f, 0, 1.5f);
+                }
+                else if (hov)
+                {
+                    dl->AddRect(a, b, U32(Alpha(Drawing::colText, 0.35f)), 8.f, 0, 1.5f);
+                }
+                else
+                {
+                    dl->AddRect(a, b, U32(Alpha(Drawing::colBorder, 0.8f)), 8.f);
+                }
 
                 const char* name = Drawing::T(keys[i]);
-                Txt(dl, P(tp.x + (tileW - TxtW(name, 0.86f)) * 0.5f, b.y + 6.f),
-                    U32(active ? Drawing::colText : Drawing::colTextDim), name, 0.86f);
+                Txt(dl, P(tp.x + (tileW - TxtW(name, 0.84f)) * 0.5f, b.y + 6.f),
+                    U32(active ? Drawing::colText : Drawing::colTextDim), name, 0.84f);
             }
             ImGui::SetCursorScreenPos(origin);
-            ImGui::Dummy(P(g_innerW, prevH + 22.f));
+            ImGui::Dummy(P(g_innerW, prevH + 24.f));
         }
         EndCard();
 
@@ -75,13 +98,13 @@ namespace Tabs {
             changed |= ColorRow(Drawing::T("c_text"), &Drawing::colText);
 
             float r = Drawing::fFrameRounding;
-            if (SliderRow(Drawing::T("c_round"), &r, 0.f, 16.f, "%.0f"))
+            if (SliderRow(Drawing::T("c_round"), &r, 0.f, 16.f, "%.0f px"))
             {
                 Drawing::fFrameRounding = r;
                 Drawing::fWindowRounding = r + 4.f;
                 changed = true;
             }
-            SliderRow(Drawing::T("c_scale"), &Drawing::fUiScale, 0.8f, 1.3f, "%.2f");
+            changed |= SliderRow(Drawing::T("c_scale"), &Drawing::fUiScale, 0.8f, 1.3f, "%.2fx");
 
             if (changed)
             {
@@ -94,12 +117,12 @@ namespace Tabs {
 
         BeginCard(Drawing::T("zalo_theme_title"), Drawing::T("zalo_theme_desc"));
 
-        if (ImGui::Button(Drawing::T("apply_liquid_glass"), P(210.f, 32.f)))
+        if (PrimaryButton(Drawing::T("apply_liquid_glass"), P(210.f, 34.f)))
         {
             ApplyLiquidGlassTheme(&g_themeStatus);
         }
-        ImGui::SameLine();
-        if (ImGui::Button(Drawing::T("remove_zalo_theme"), P(170.f, 32.f)))
+        ImGui::SameLine(0.f, 10.f);
+        if (DangerButton(Drawing::T("remove_zalo_theme"), P(170.f, 34.f)))
         {
             RemoveZaloTheme(&g_themeStatus);
         }
@@ -114,46 +137,41 @@ namespace Tabs {
         }
 
         ImGui::Spacing();
+        ImGui::Spacing();
         ImGui::TextUnformatted(Drawing::T("theme_url_label"));
-        ImGui::SetNextItemWidth(g_innerW - 136.f);
+        ImGui::SetNextItemWidth(g_innerW - 146.f);
         ImGui::InputText("##theme_url", g_themeUrl, sizeof(g_themeUrl));
-        ImGui::SameLine();
-        if (ImGui::Button(Drawing::T("fetch_apply"), P(126.f, 0.f)))
+        ImGui::SameLine(0.f, 8.f);
+        if (SecondaryButton(Drawing::T("fetch_apply"), P(138.f, 28.f)))
         {
             FetchAndApplyStyleCss(g_themeUrl, &g_themeStatus);
         }
 
         ImGui::Spacing();
         ImGui::TextUnformatted(Drawing::T("theme_file_label"));
-        ImGui::SetNextItemWidth(g_innerW - 136.f);
+        ImGui::SetNextItemWidth(g_innerW - 276.f);
         ImGui::InputText("##theme_path", g_themePath, sizeof(g_themePath));
-        ImGui::SameLine();
-        if (ImGui::Button(Drawing::T("browse"), P(126.f, 0.f)))
+        ImGui::SameLine(0.f, 8.f);
+        if (SecondaryButton(Drawing::T("browse"), P(120.f, 28.f)))
         {
-            const std::wstring file = OpenFileDialogW(
+            const std::wstring picked = OpenFileDialogW(
                 nullptr,
-                L"Select a Zalo style.css",
-                L"CSS files (*.css)\0*.css\0All files (*.*)\0*.*\0"
+                L"Choose CSS file for Zalo theme",
+                L"CSS Files (*.css)\0*.css\0All Files (*.*)\0*.*\0"
             );
-            if (!file.empty())
+            if (!picked.empty())
             {
-                WideCharToMultiByte(CP_UTF8, 0, file.c_str(), -1,
-                    g_themePath, sizeof(g_themePath), nullptr, nullptr);
+                const std::string u8 = WideToUtf8(picked);
+                strncpy_s(g_themePath, u8.c_str(), _TRUNCATE);
             }
         }
-
-        if (ImGui::Button(Drawing::T("apply_local_css"), P(190.f, 30.f)))
+        ImGui::SameLine(0.f, 8.f);
+        if (SecondaryButton(Drawing::T("apply_local_css"), P(138.f, 28.f)))
         {
-            if (g_themePath[0] == '\0') {
-                g_themeStatus = "Choose a local .css file first.";
-            }
-            else {
-                ApplyStyleFile(fs::path(Utf8ToWide(g_themePath)), &g_themeStatus);
-            }
+            ApplyStyleFile(Utf8ToWide(g_themePath), &g_themeStatus);
         }
 
         StatusLine(g_themeStatus);
         EndCard();
     }
 } // namespace Tabs
-
