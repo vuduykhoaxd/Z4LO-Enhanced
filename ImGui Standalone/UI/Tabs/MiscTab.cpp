@@ -80,7 +80,23 @@ namespace Tabs {
         EndCard();
 
         // -----------------------------------------------------------------
-        // 2. Live Configuration Flags
+        // 2. Unlock File & Media Limits
+        // -----------------------------------------------------------------
+        BeginCard(Drawing::T("unlimited_file_title"), Drawing::T("unlimited_file_card_desc"),
+            Drawing::feat_unlimited_files ? "Active" : "Default", Drawing::feat_unlimited_files);
+
+        static std::string g_mediaLimitStatus;
+        bool limitChanged = SettingRow(Drawing::T("unlimited_file_label"), Drawing::T("unlimited_file_desc"), &Drawing::feat_unlimited_files, true);
+        if (limitChanged)
+        {
+            ApplyMediaLimitsBypass(Drawing::feat_unlimited_files, &g_mediaLimitStatus);
+        }
+
+        StatusLine(g_mediaLimitStatus);
+        EndCard();
+
+        // -----------------------------------------------------------------
+        // 3. Live Configuration Flags
         // -----------------------------------------------------------------
         BeginCard(Drawing::T("misc_title"), Drawing::T("misc_desc"));
 

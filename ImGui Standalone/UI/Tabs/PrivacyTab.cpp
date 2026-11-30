@@ -12,6 +12,7 @@ using namespace Widgets;
 
 namespace {
     std::string g_privacyStatus;
+    std::string g_advPrivacyStatus;
 
     bool ApplyPrivacy()
     {
@@ -26,11 +27,70 @@ namespace {
             &g_privacyStatus
         );
     }
+
+    bool ApplyStealth()
+    {
+        return ApplyAdvancedPrivacy(
+            Drawing::feat_anti_recall,
+            Drawing::feat_ghost_read,
+            Drawing::feat_disable_typing,
+            Drawing::feat_bypass_protection,
+            &g_advPrivacyStatus
+        );
+    }
 }
 
 namespace Tabs {
     void RenderPrivacyTab()
     {
+        // -----------------------------------------------------------------
+        // 1. Advanced Privacy & Stealth Card
+        // -----------------------------------------------------------------
+        auto applyAdv = []() { ApplyStealth(); };
+
+        const bool advActive = Drawing::feat_anti_recall || Drawing::feat_ghost_read ||
+                               Drawing::feat_disable_typing || Drawing::feat_bypass_protection;
+
+        BeginCard(Drawing::T("adv_privacy_title"), Drawing::T("adv_privacy_desc"), advActive ? "Active" : "Disabled", advActive);
+
+        if (PrimaryButton(Drawing::T("enable_all"), P(150.f, 32.f)))
+        {
+            Drawing::feat_anti_recall = true;
+            Drawing::feat_ghost_read = true;
+            Drawing::feat_disable_typing = true;
+            Drawing::feat_bypass_protection = true;
+            applyAdv();
+        }
+        ImGui::SameLine(0.f, 10.f);
+        if (SecondaryButton(Drawing::T("disable_all"), P(150.f, 32.f)))
+        {
+            Drawing::feat_anti_recall = false;
+            Drawing::feat_ghost_read = false;
+            Drawing::feat_disable_typing = false;
+            Drawing::feat_bypass_protection = false;
+            applyAdv();
+        }
+
+        ImGui::Spacing();
+        ImGui::Spacing();
+
+        bool advChanged = false;
+        advChanged |= SettingRow(Drawing::T("anti_recall_label"), Drawing::T("anti_recall_desc"), &Drawing::feat_anti_recall, false);
+        advChanged |= SettingRow(Drawing::T("ghost_read_label"), Drawing::T("ghost_read_desc"), &Drawing::feat_ghost_read, false);
+        advChanged |= SettingRow(Drawing::T("typing_block_label"), Drawing::T("typing_block_desc"), &Drawing::feat_disable_typing, false);
+        advChanged |= SettingRow(Drawing::T("bypass_protect_label"), Drawing::T("bypass_protect_desc"), &Drawing::feat_bypass_protection, true);
+
+        if (advChanged) applyAdv();
+
+        StatusLine(g_advPrivacyStatus);
+        EndCard();
+
+        ImGui::Spacing();
+        ImGui::Spacing();
+
+        // -----------------------------------------------------------------
+        // 2. Blur Controls Card
+        // -----------------------------------------------------------------
         auto apply = []() { ApplyPrivacy(); };
 
         const bool anyActive = Drawing::blur_msg || Drawing::blur_image || Drawing::blur_sticker ||

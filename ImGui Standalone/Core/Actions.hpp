@@ -452,13 +452,225 @@ inline bool RemoveCustomReaction(
        "  } catch (ex) { return 'Error: ' + ex.message; }\n"
        "})()";
 
-    std::string outVal;
+     std::string outVal;
     const bool ok = ExecuteJavaScriptInternal(js, false, &outVal);
     if (status) {
         if (!ok) {
             *status = "Failed to communicate with Zalo (CDP 9222).";
         } else {
             *status = "Default Zalo reactions restored.";
+        }
+    }
+    return ok;
+}
+
+// ---------------------------------------------------------------
+//  Advanced Privacy & Stealth (Anti-Recall, Ghost Read, Typing, Protect)
+// ---------------------------------------------------------------
+inline bool ApplyAdvancedPrivacy(
+    bool antiRecall,
+    bool ghostRead,
+    bool disableTyping,
+    bool bypassProtection,
+    std::string* status = nullptr
+) {
+    std::ostringstream js;
+    js << "(() => {\n"
+       << "  try {\n"
+       << "    let r = (window._zr && window._zr.r) ? window._zr.r : null;\n"
+       << "    if (!r) {\n"
+       << "      const mid = 'z_' + Math.random().toString(36).slice(2);\n"
+       << "      const mod = {};\n"
+       << "      mod[mid] = (m, e, req) => { r = req; };\n"
+       << "      webpackJsonp.push([[mid], mod, [[mid]]]);\n"
+       << "      if (window._zr) window._zr.r = r;\n"
+       << "    }\n"
+       << "    if (!r) return 'Error: Cannot get webpack require';\n\n"
+       // 1. Anti-Recall
+       << "    window._antiRecallEnabled = " << (antiRecall ? "true" : "false") << ";\n"
+       << "    if (!window._antiRecallInstalled) {\n"
+       << "      const storageProto = r('XS0u').ZStorage.prototype;\n"
+       << "      const filterDef = r('mlG1').default;\n"
+       << "      const filterProto = Object.getPrototypeOf(filterDef);\n"
+       << "      const origUndo = storageProto.undoMessage;\n"
+       << "      const origDelEveryone = storageProto.handleDeleteEveryone;\n"
+       << "      const origIsRecall = filterProto.isRecallMessage;\n"
+       << "      const origIsDelEveryone = filterProto.isDeleteEveryoneMessage;\n"
+       << "      storageProto.undoMessage = function(msgId, convId, cliMsgId, fromUid) {\n"
+       << "        if (window._antiRecallEnabled) {\n"
+       << "          console.warn('[Z4LO AntiRecall] Blocked undoMessage:', { msgId, convId, cliMsgId, fromUid });\n"
+       << "          try {\n"
+       << "            const el = document.querySelector(`[data-id=\"${cliMsgId}\"], [data-msg-id=\"${msgId}\"]`);\n"
+       << "            if (el && !el.querySelector('.z4lo-recalled-tag')) {\n"
+       << "              const tag = document.createElement('span');\n"
+       << "              tag.className = 'z4lo-recalled-tag';\n"
+       << "              tag.style.cssText = 'color: #ef4444; font-weight: bold; font-size: 11px; margin-left: 6px; padding: 1px 4px; background: rgba(239,68,68,0.15); border-radius: 3px;';\n"
+       << "              tag.textContent = ' [Đã thu hồi]';\n"
+       << "              el.appendChild(tag);\n"
+       << "            }\n"
+       << "          } catch(e){}\n"
+       << "          return Promise.resolve();\n"
+       << "        }\n"
+       << "        return origUndo.apply(this, arguments);\n"
+       << "      };\n"
+       << "      storageProto.handleDeleteEveryone = function(e) {\n"
+       << "        if (window._antiRecallEnabled) {\n"
+       << "          console.warn('[Z4LO AntiRecall] Blocked handleDeleteEveryone:', e);\n"
+       << "          return Promise.resolve();\n"
+       << "        }\n"
+       << "        return origDelEveryone.apply(this, arguments);\n"
+       << "      };\n"
+       << "      filterProto.isRecallMessage = function(e) {\n"
+       << "        if (window._antiRecallEnabled) return false;\n"
+       << "        return origIsRecall.apply(this, arguments);\n"
+       << "      };\n"
+       << "      filterProto.isDeleteEveryoneMessage = function(e) {\n"
+       << "        if (window._antiRecallEnabled) return false;\n"
+       << "        return origIsDelEveryone.apply(this, arguments);\n"
+       << "      };\n"
+       << "      window._antiRecallInstalled = true;\n"
+       << "    }\n\n"
+       // 2. Ghost Read
+       << "    const f = r('fBUP').default;\n"
+       << "    window._ghostReadEnabled = " << (ghostRead ? "true" : "false") << ";\n"
+       << "    if (!window._ghostReadInstalled) {\n"
+       << "      const seenMethods = ['sendSeen', 'sendSeenV2', 'sendE2eeSeen', 'sendGroupSeen', 'sendGroupSeenV2', 'sendE2eeGroupSeen'];\n"
+       << "      for (const m of seenMethods) {\n"
+       << "        if (typeof f[m] === 'function') {\n"
+       << "          const orig = f[m];\n"
+       << "          f[m] = function(...args) {\n"
+       << "            if (window._ghostReadEnabled) {\n"
+       << "              console.log('[Z4LO GhostRead] Blocked seen receipt:', m);\n"
+       << "              return Promise.resolve({ error: 0 });\n"
+       << "            }\n"
+       << "            return orig.apply(f, args);\n"
+       << "          };\n"
+       << "        }\n"
+       << "      }\n"
+       << "      window._ghostReadInstalled = true;\n"
+       << "    }\n\n"
+       // 3. Disable Typing Indicator
+       << "    window._disableTypingEnabled = " << (disableTyping ? "true" : "false") << ";\n"
+       << "    if (!window._disableTypingInstalled) {\n"
+       << "      if (typeof f.sendIsTyping === 'function') {\n"
+       << "        const origTyping = f.sendIsTyping;\n"
+       << "        f.sendIsTyping = function(...args) {\n"
+       << "          if (window._disableTypingEnabled) {\n"
+       << "            console.log('[Z4LO DisableTyping] Blocked typing indicator');\n"
+       << "            return Promise.resolve({ error: 0 });\n"
+       << "          }\n"
+       << "          return origTyping.apply(f, args);\n"
+       << "        };\n"
+       << "      }\n"
+       << "      window._disableTypingInstalled = true;\n"
+       << "    }\n\n"
+       // 4. Bypass Content Protection
+       << "    window._bypassProtectEnabled = " << (bypassProtection ? "true" : "false") << ";\n"
+       << "    let style = document.getElementById('z4lo-bypass-protect');\n"
+       << "    if (window._bypassProtectEnabled) {\n"
+       << "      if (!style) {\n"
+       << "        style = document.createElement('style');\n"
+       << "        style.id = 'z4lo-bypass-protect';\n"
+       << "        style.textContent = '*, *::before, *::after, .chat-message { -webkit-user-select: text !important; user-select: text !important; }';\n"
+       << "        document.head.appendChild(style);\n"
+       << "      }\n"
+       << "    } else if (style) {\n"
+       << "      style.remove();\n"
+       << "    }\n"
+       << "    if (!window._bypassProtectInstalled) {\n"
+       << "      for (const ev of ['copy', 'contextmenu', 'selectstart']) {\n"
+       << "        window.addEventListener(ev, (e) => {\n"
+       << "          if (window._bypassProtectEnabled) e.stopImmediatePropagation();\n"
+       << "        }, true);\n"
+       << "      }\n"
+       << "      try {\n"
+       << "        const czzM = r('czzM');\n"
+       << "        if (czzM && czzM.useBlockSharingConversation) {\n"
+       << "          czzM.useBlockSharingConversation = function() {\n"
+       << "            if (window._bypassProtectEnabled) return { loaded: true, isEnabled: false, isEnabledByMe: false };\n"
+       << "            return { loaded: true, isEnabled: false };\n"
+       << "          };\n"
+       << "        }\n"
+       << "      } catch(e){}\n"
+       << "      window._bypassProtectInstalled = true;\n"
+       << "    }\n"
+       << "    return 'SUCCESS';\n"
+       << "  } catch(ex) { return 'Error: ' + ex.message; }\n"
+       << "})()";
+
+    std::string outVal;
+    const bool ok = ExecuteJavaScriptInternal(js.str(), false, &outVal);
+    if (status) {
+        if (!ok) {
+            *status = "Failed to communicate with Zalo (CDP 9222).";
+        } else if (outVal.find("SUCCESS") != std::string::npos) {
+            *status = "Advanced privacy settings updated.";
+        } else {
+            *status = outVal.empty() ? "Updated." : outVal;
+        }
+    }
+    return ok;
+}
+
+// ---------------------------------------------------------------
+//  File & Media limits bypass
+// ---------------------------------------------------------------
+inline bool ApplyMediaLimitsBypass(
+    bool unlimited,
+    std::string* status = nullptr
+) {
+    std::ostringstream js;
+    js << "(() => {\n"
+       << "  try {\n"
+       << "    let r = (window._zr && window._zr.r) ? window._zr.r : null;\n"
+       << "    if (!r) {\n"
+       << "      const mid = 'z_' + Math.random().toString(36).slice(2);\n"
+       << "      const mod = {};\n"
+       << "      mod[mid] = (m, e, req) => { r = req; };\n"
+       << "      webpackJsonp.push([[mid], mod, [[mid]]]);\n"
+       << "      if (window._zr) window._zr.r = r;\n"
+       << "    }\n"
+       << "    if (!r) return 'Error: Cannot get webpack require';\n"
+       << "    const def = r('NDmK').default;\n"
+       << "    window._bypassFileLimitsEnabled = " << (unlimited ? "true" : "false") << ";\n"
+       << "    if (window._bypassFileLimitsEnabled) {\n"
+       << "      if (!window._origUnsupportFile) {\n"
+       << "        window._origUnsupportFile = def.unsupportFile;\n"
+       << "        window._origMaxFileSize = def.maxFileSize;\n"
+       << "      }\n"
+       << "      def.unsupportFile = [];\n"
+       << "      def.maxFileSize = 4096;\n"
+       << "      if (def.newFile) {\n"
+       << "        def.newFile.maxFileSize = 4 * 1024 * 1024 * 1024;\n"
+       << "        def.newFile.webUploadFileE2eSizeLimit = 1024 * 1024 * 1024;\n"
+       << "        def.newFile.webDownloadFileE2eSizeLimit = 1024 * 1024 * 1024;\n"
+       << "      }\n"
+       << "      if (def.file_photo_limit) {\n"
+       << "        def.file_photo_limit.enableCompressPhoto = false;\n"
+       << "        def.file_photo_limit.enable_upload_original = 1;\n"
+       << "      }\n"
+       << "    } else {\n"
+       << "      if (window._origUnsupportFile) {\n"
+       << "        def.unsupportFile = window._origUnsupportFile;\n"
+       << "        def.maxFileSize = window._origMaxFileSize;\n"
+       << "      }\n"
+       << "      if (def.file_photo_limit) {\n"
+       << "        def.file_photo_limit.enableCompressPhoto = true;\n"
+       << "      }\n"
+       << "    }\n"
+       << "    return 'SUCCESS';\n"
+       << "  } catch(ex) { return 'Error: ' + ex.message; }\n"
+       << "})()";
+
+    std::string outVal;
+    const bool ok = ExecuteJavaScriptInternal(js.str(), false, &outVal);
+    if (status) {
+        if (!ok) {
+            *status = "Failed to communicate with Zalo (CDP 9222).";
+        } else if (outVal.find("SUCCESS") != std::string::npos) {
+            *status = unlimited ? "File limits removed (4GB, .exe allowed, photo compress disabled)." : "File limits restored.";
+        } else {
+            *status = outVal.empty() ? "Updated." : outVal;
         }
     }
     return ok;

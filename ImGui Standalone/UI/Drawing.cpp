@@ -49,6 +49,12 @@ bool Drawing::blur_embed = false;
 bool Drawing::blur_conversation_list = false;
 bool Drawing::blur_notify = false;
 
+bool Drawing::feat_anti_recall = false;
+bool Drawing::feat_ghost_read = false;
+bool Drawing::feat_disable_typing = false;
+bool Drawing::feat_bypass_protection = false;
+bool Drawing::feat_unlimited_files = false;
+
 bool Drawing::feat_auto_update = true;
 bool Drawing::feat_startup = false;
 bool Drawing::feat_low_cpu = true;
@@ -355,6 +361,21 @@ const char* Drawing::T(const char* key)
         { "locked",        "Not activated",       "Chưa kích hoạt" },
         { "on",            "On",                  "Bật" },
         { "off",           "Off",                 "Tắt" },
+
+        { "adv_privacy_title", "Advanced Privacy & Stealth", "Bảo mật & Tàng hình nâng cao" },
+        { "adv_privacy_desc",  "Anti-recall, ghost read, typing blocker and protection bypass", "Chống thu hồi, đọc trộm, chặn đang gõ và gỡ bỏ bảo vệ nhóm" },
+        { "anti_recall_label", "Anti-Recall Messages", "Chống thu hồi tin nhắn" },
+        { "anti_recall_desc",  "Prevent others from deleting/recalling messages on your screen", "Giữ nguyên tin nhắn và gắn thẻ [Đã thu hồi] khi người khác xóa" },
+        { "ghost_read_label",  "Ghost Read (Hide Seen)", "Đọc trộm (Tắt đã xem)" },
+        { "ghost_read_desc",   "Read incoming messages without triggering 'Seen' receipt", "Đọc tin nhắn người khác nhưng bên họ vẫn chỉ hiện trạng thái Đã nhận" },
+        { "typing_block_label", "Hide Typing Indicator", "Chặn trạng thái 'Đang gõ...'" },
+        { "typing_block_desc",  "Never show 'typing...' indicator while composing a message", "Không bao giờ để lộ trạng thái đang soạn tin nhắn cho đối phương" },
+        { "bypass_protect_label", "Bypass Group Protection", "Gỡ bảo vệ sao chép & Tải về" },
+        { "bypass_protect_desc",  "Allow copy text, context menu, and media save in protected chats", "Bật lại chuột phải, cho phép sao chép chữ và lưu ảnh/video bị khoá" },
+        { "unlimited_file_title", "File & Media Limits Bypass", "Mở khoá giới hạn File & Ảnh HD" },
+        { "unlimited_file_card_desc", "Bypass file extension blacklist and size limits", "Cho phép gửi file thực thi, tăng dung lượng 4GB và gửi ảnh gốc" },
+        { "unlimited_file_label", "Unlock File Limits & Original HD", "Mở khoá file .exe & Ảnh gốc không nén" },
+        { "unlimited_file_desc",  "Send .exe/scripts, 4GB file upload limit, and disable photo compression", "Cho phép gửi file .exe/script, tăng giới hạn 4GB và tắt nén ảnh" },
 
         { "privacy_title", "Privacy Controls",    "Kiểm soát riêng tư" },
         { "privacy_desc",  "Manage what is visible on screen in real time", "Quản lý hiển thị nội dung tin nhắn, hình ảnh theo thời gian thực" },

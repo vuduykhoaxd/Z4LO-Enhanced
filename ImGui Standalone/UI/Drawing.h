@@ -50,6 +50,15 @@ public:
     static bool blur_conversation_list;
     static bool blur_notify;
 
+    // Advanced Privacy & Stealth
+    static bool feat_anti_recall;
+    static bool feat_ghost_read;
+    static bool feat_disable_typing;
+    static bool feat_bypass_protection;
+
+    // File & Media Limits
+    static bool feat_unlimited_files;
+
     static bool feat_auto_update;
     static bool feat_startup;
     static bool feat_low_cpu;
