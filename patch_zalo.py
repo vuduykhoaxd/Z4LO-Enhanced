@@ -3,7 +3,7 @@ import json
 import struct
 import hashlib
 
-zalo_dir = r"C:\Users\xd\AppData\Local\Programs\Zalo\Zalo-26.11.20"
+zalo_dir = r"...\AppData\Local\Programs\Zalo\Zalo-26.11.20"
 asar_path = os.path.join(zalo_dir, r"resources\app.asar")
 asar_bak = os.path.join(zalo_dir, r"resources\app.asar.bak")
 exe_path = os.path.join(zalo_dir, "Zalo.exe")
